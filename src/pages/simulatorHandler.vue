@@ -24,37 +24,38 @@ const isLoading = ref(true)
 const authStore = useAuthStore()
 const simulatorMobileStore = useSimulatorMobileStore()
 
-// check if user has edit access to the project
+// Check if user has edit access to the project
 async function checkEditAccess() {
-    await fetch(`/api/v1/projects/${window.logixProjectId}/check_edit_access`, {
-        method: 'GET',
-        headers: {
-            Accept: 'application/json',
-            Authorization: `Token ${getToken('cvt')}`,
-        },
-    }).then((res) => {
-        // if user has edit access load circuit data
+    try {
+        const res = await fetch(
+            `/api/v1/projects/${window.logixProjectId}/check_edit_access`,
+            {
+                method: 'GET',
+                headers: {
+                    Accept: 'application/json',
+                    Authorization: `Token ${getToken('cvt')}`,
+                },
+            }
+        )
+
         if (res.ok) {
-            res.json().then((data) => {
-                authStore.setUserInfo(data.data)
-                ;(window as any).isUserLoggedIn = true
-                isLoading.value = false
-            })
-        } else if (res.status === 403) {
-            // if user has no edit access show edit access denied page
-            hasAccess.value = false
-            isLoading.value = false
-        } else if (res.status === 404) {
-            hasAccess.value = false
-            isLoading.value = false
+            const data = await res.json()
+            authStore.setUserInfo(data.data)
+            ;(window as any).isUserLoggedIn = true
         } else if (res.status === 401) {
-            // if user is not logged in redirect to login page
             window.location.href = '/users/sign_in'
+        } else {
+            hasAccess.value = false
         }
-    })
+    } catch (err) {
+        console.error('Failed to check project access:', err)
+        hasAccess.value = false
+    } finally {
+        isLoading.value = false
+    }
 }
 
-// get logged in user information when blank simulator is opened
+// Get logged-in user information when blank simulator is opened
 async function getLoginData() {
     try {
         const response = await fetch('/api/v1/me', {
@@ -64,6 +65,7 @@ async function getLoginData() {
                 Authorization: `Token ${getToken('cvt')}`,
             },
         })
+
         if (response.ok) {
             const data = await response.json()
             authStore.setUserInfo(data.data)
@@ -77,8 +79,9 @@ async function getLoginData() {
 }
 
 onBeforeMount(() => {
-    // prioritize logixProjectId from window
+    // Prioritize logixProjectId from window
     const windowLogixProjectId = (window as any).logixProjectId
+
     if (windowLogixProjectId && windowLogixProjectId !== '0') {
         ;(window as any).logixProjectId = windowLogixProjectId
         checkEditAccess()
@@ -86,7 +89,7 @@ onBeforeMount(() => {
         ;(window as any).logixProjectId = route.params.projectId
         checkEditAccess()
     } else {
-        // if projectId is not defined open blank simulator
+        // If projectId is not defined, open blank simulator
         getLoginData()
         isLoading.value = false
     }
@@ -100,7 +103,9 @@ onMounted(() => {
 onBeforeUnmount(() => {
     window.removeEventListener('resize', checkShowSidebar)
 })
+
 function checkShowSidebar() {
-    simulatorMobileStore.showMobileView = window.innerWidth < simulatorMobileStore.minWidthToShowMobile ? true : false
+    simulatorMobileStore.showMobileView =
+        window.innerWidth < simulatorMobileStore.minWidthToShowMobile
 }
 </script>
