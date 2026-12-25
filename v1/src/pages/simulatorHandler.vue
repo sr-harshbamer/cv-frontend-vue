@@ -1,4 +1,3 @@
-
 <template>
     <template v-if="isLoading">
         <h1>Loading...</h1>
@@ -77,7 +76,7 @@ async function checkEditAccess() {
     }
 
     try {
-                if (response.status === 401) {
+        if (response.status === 401) {
             isRedirecting = true
             window.location.href = '/users/sign_in'
             return
@@ -126,7 +125,7 @@ async function checkEditAccess() {
             message: 'We received an invalid response from the server. Please try again.',
             retryable: true,
         }
-        } finally {
+    } finally {
         if (!isRedirecting) {
             isLoading.value = false
         }
@@ -178,5 +177,4 @@ function checkShowSidebar() {
     simulatorMobileStore.showMobileView =
         window.innerWidth < simulatorMobileStore.minWidthToShowMobile
 }
-
 </script>
